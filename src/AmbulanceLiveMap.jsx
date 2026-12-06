@@ -20,7 +20,7 @@ import {
 
 import 'leaflet/dist/leaflet.css'
 
-const API_URL = 'http://127.0.0.1:8000/api'
+const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api'
 
 const defaultCenter = [23.8103, 90.4125]
 

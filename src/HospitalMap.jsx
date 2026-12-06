@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 
 import {
@@ -35,6 +36,10 @@ L.Icon.Default.mergeOptions({
   iconUrl: markerIcon,
   shadowUrl: markerShadow,
 })
+
+// API configuration
+const API_URL =
+  import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api'
 
 // Demo hospitals
 const DEMO_HOSPITALS = [
@@ -152,7 +157,7 @@ function HospitalMap() {
       const token = localStorage.getItem('medroute-access')
 
       const response = await fetch(
-        'http://127.0.0.1:8000/api/hospitals/',
+        `${API_URL}/hospitals/`,
         {
           headers: token
             ? {
