@@ -3311,9 +3311,6 @@ def assign_doctor_hospital_setup(request):
         'hospital': hospital.name,
         'hospital_id': hospital.id
     }, status=status.HTTP_200_OK)
-# =====================================================
-# TEMPORARY DGHS ADMIN SETUP API
-# =====================================================
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
@@ -3335,54 +3332,46 @@ def create_dghs_admin_setup(request):
             'message': 'Invalid setup key.'
         }, status=status.HTTP_403_FORBIDDEN)
 
-    username = request.data.get('username')
-    email = request.data.get('email')
+    username = 'medroute_admin_live'
     password = request.data.get('password')
-    phone = request.data.get('phone', '')
 
-    if not username or not email or not password:
+    if not password or len(password) < 8:
         return Response({
             'success': False,
-            'message': 'Username, email and password are required.'
+            'message': 'A valid password is required.'
         }, status=status.HTTP_400_BAD_REQUEST)
 
-    if len(password) < 8:
-        return Response({
-            'success': False,
-            'message': 'Password must contain at least 8 characters.'
-        }, status=status.HTTP_400_BAD_REQUEST)
-
-    if User.objects.filter(username__iexact=username).exists():
-        return Response({
-            'success': False,
-            'message': 'Username already exists.'
-        }, status=status.HTTP_400_BAD_REQUEST)
-
-    if User.objects.filter(email__iexact=email).exists():
-        return Response({
-            'success': False,
-            'message': 'Email already exists.'
-        }, status=status.HTTP_400_BAD_REQUEST)
-
-    admin = User.objects.create_user(
+    admin, created = User.objects.get_or_create(
         username=username,
-        email=email,
-        password=password,
-        first_name='MediRoute',
-        last_name='Administrator'
+        defaults={
+            'email': 'admin.live@mediroute.com',
+            'first_name': 'MediRoute',
+            'last_name': 'Administrator'
+        }
     )
 
-    UserProfile.objects.create(
+    admin.is_active = True
+    admin.set_password(password)
+    admin.save()
+
+    profile, _ = UserProfile.objects.get_or_create(
         user=admin,
-        role='DGHS Admin',
-        phone=phone,
-        is_approved=True,
-        is_available=False
+        defaults={
+            'role': 'DGHS Admin',
+            'is_approved': True,
+            'is_available': False
+        }
     )
+
+    profile.role = 'DGHS Admin'
+    profile.is_approved = True
+    profile.is_available = False
+    profile.save()
 
     return Response({
         'success': True,
-        'message': 'DGHS Admin account created successfully!',
+        'message': 'Existing DGHS Admin account repaired successfully!',
         'username': admin.username,
-        'role': admin.profile.role
-    }, status=status.HTTP_201_CREATED)
+        'active': admin.is_active,
+        'role': profile.role
+    })
