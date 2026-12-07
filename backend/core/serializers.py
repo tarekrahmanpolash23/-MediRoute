@@ -1,3 +1,4 @@
+
 from django.contrib.auth.models import User
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
@@ -186,13 +187,19 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 class HospitalSerializer(serializers.ModelSerializer):
 
     total_icu_beds = serializers.IntegerField(
-        source='icu_beds'
+        source='icu_beds',
+        required=False
     )
 
     class Meta:
         model = Hospital
         fields = '__all__'
-        read_only_fields = ['id', 'created_at', 'updated_at']
+
+        read_only_fields = [
+            'id',
+            'created_at',
+            'updated_at',
+        ]
 
     def validate(self, data):
 
@@ -217,14 +224,16 @@ class HospitalSerializer(serializers.ModelSerializer):
         )
 
         if available_beds > total_beds:
-            raise serializers.ValidationError(
+            raise serializers.ValidationError({
+                'available_beds':
                 'Available beds cannot exceed total beds.'
-            )
+            })
 
         if available_icu_beds > icu_beds:
-            raise serializers.ValidationError(
+            raise serializers.ValidationError({
+                'available_icu_beds':
                 'Available ICU beds cannot exceed total ICU beds.'
-            )
+            })
 
         return data
 
