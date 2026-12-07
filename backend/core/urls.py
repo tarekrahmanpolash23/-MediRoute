@@ -1,4 +1,5 @@
 
+
 from django.urls import path
 
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
@@ -9,6 +10,7 @@ from .views import (
     health_check,
     register_user,
     user_profile,
+    assign_doctor_hospital_setup,
 
     hospital_list_create,
     hospital_detail,
@@ -51,6 +53,13 @@ urlpatterns = [
     path('login/', CustomTokenObtainPairView.as_view(), name='login'),
     path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('profile/', user_profile, name='user_profile'),
+
+    # Temporary Doctor-Hospital Setup
+    path(
+        'setup/assign-doctor-hospital/',
+        assign_doctor_hospital_setup,
+        name='assign_doctor_hospital_setup'
+    ),
 
     # Hospitals
     path('hospitals/', hospital_list_create, name='hospital_list_create'),

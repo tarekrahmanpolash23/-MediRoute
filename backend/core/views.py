@@ -1,4 +1,6 @@
 import math
+import os
+import secrets
 
 from django.shortcuts import get_object_or_404
 from django.contrib.auth.models import User
@@ -3244,3 +3246,68 @@ def ambulance_assignment_detail(request, pk):
             'Available' if locked_profile.is_available else 'Busy'
         )
     })
+# =====================================================
+# TEMPORARY DOCTOR-HOSPITAL SETUP API
+# =====================================================
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def assign_doctor_hospital_setup(request):
+
+    setup_key = os.environ.get('MEDIROUTE_SETUP_KEY')
+
+    if not setup_key:
+        return Response({
+            'success': False,
+            'message': 'Setup API is disabled.'
+        }, status=status.HTTP_403_FORBIDDEN)
+
+    provided_key = request.headers.get('X-SETUP-KEY', '')
+
+    if not secrets.compare_digest(provided_key, setup_key):
+        return Response({
+            'success': False,
+            'message': 'Invalid setup key.'
+        }, status=status.HTTP_403_FORBIDDEN)
+
+    doctor_username = request.data.get('doctor_username')
+    hospital_id = request.data.get('hospital_id')
+
+    if not doctor_username or not hospital_id:
+        return Response({
+            'success': False,
+            'message': 'doctor_username and hospital_id are required.'
+        }, status=status.HTTP_400_BAD_REQUEST)
+
+    doctor = User.objects.filter(
+        username=doctor_username,
+        profile__role='Doctor'
+    ).first()
+
+    if not doctor:
+        return Response({
+            'success': False,
+            'message': 'Doctor account not found.'
+        }, status=status.HTTP_404_NOT_FOUND)
+
+    hospital = Hospital.objects.filter(
+        id=hospital_id,
+        is_active=True
+    ).first()
+
+    if not hospital:
+        return Response({
+            'success': False,
+            'message': 'Active hospital not found.'
+        }, status=status.HTTP_404_NOT_FOUND)
+
+    doctor.profile.hospital = hospital
+    doctor.profile.save(update_fields=['hospital'])
+
+    return Response({
+        'success': True,
+        'message': 'Hospital assigned successfully!',
+        'doctor': doctor.username,
+        'hospital': hospital.name,
+        'hospital_id': hospital.id
+    }, status=status.HTTP_200_OK)
